@@ -1,8 +1,6 @@
 'use client';
 
 import { useState, useRef, useEffect, useCallback } from 'react';
-import html2canvas from 'html2canvas';
-import jsPDF from 'jspdf';
 import Envelope from './Envelope';
 
 export default function BirthdayCard() {
@@ -174,204 +172,14 @@ export default function BirthdayCard() {
     }
   }, [currentPage, isFlipping, pages.length]);
 
-  const generatePDF = async () => {
-    const button = document.querySelector('.pdf-button') as HTMLButtonElement;
-    const originalText = button?.textContent || 'Download PDF';
-    
-    if (button) {
-      button.disabled = true;
-      button.textContent = 'Generating PDF...';
-    }
-
-    try {
-      const doc = new jsPDF({
-        orientation: 'portrait',
-        unit: 'px',
-        format: [400, 600]
-      });
-
-      // Define which page faces to capture
-      const pagesToCapture = [
-        { pageIndex: 0, face: 'front', needsActive: true, needsFlipped: false },  // Front Cover
-        { pageIndex: 1, face: 'front', needsActive: true, needsFlipped: false },  // Inside Right - Poem
-        { pageIndex: 2, face: 'front', needsActive: true, needsFlipped: false }, // Inside Left - Achievements
-        { pageIndex: 3, face: 'front', needsActive: true, needsFlipped: false }, // Inside Right 2 - Dear Leo
-        { pageIndex: 3, face: 'back', needsActive: true, needsFlipped: true }    // Back Cover
-      ];
-
-      const cardPages = document.querySelectorAll('.card-page');
-      const pageFaces = document.querySelectorAll('.page-face');
-      const flipCardWrapper = document.querySelector('.flip-card-wrapper') as HTMLElement;
-      const flipCard = document.querySelector('.flip-card') as HTMLElement;
-      
-      // Store original classes and styles
-      const originalClasses: { element: HTMLElement; classes: string }[] = [];
-      const originalStyles: { element: HTMLElement; styles: { [key: string]: string } }[] = [];
-
-      // Ensure wrapper and card are visible
-      if (flipCardWrapper) {
-        originalStyles.push({ 
-          element: flipCardWrapper, 
-          styles: {
-            display: flipCardWrapper.style.display,
-            visibility: flipCardWrapper.style.visibility,
-            opacity: flipCardWrapper.style.opacity
-          }
-        });
-        flipCardWrapper.style.setProperty('display', 'block', 'important');
-        flipCardWrapper.style.setProperty('visibility', 'visible', 'important');
-        flipCardWrapper.style.setProperty('opacity', '1', 'important');
-      }
-
-      if (flipCard) {
-        originalStyles.push({ 
-          element: flipCard, 
-          styles: {
-            display: flipCard.style.display,
-            visibility: flipCard.style.visibility,
-            opacity: flipCard.style.opacity,
-            transform: flipCard.style.transform
-          }
-        });
-        flipCard.style.setProperty('display', 'block', 'important');
-        flipCard.style.setProperty('visibility', 'visible', 'important');
-        flipCard.style.setProperty('opacity', '1', 'important');
-        flipCard.style.setProperty('transform', 'none', 'important');
-      }
-
-      cardPages.forEach((page) => {
-        const pageEl = page as HTMLElement;
-        originalClasses.push({ element: pageEl, classes: pageEl.className });
-        originalStyles.push({ 
-          element: pageEl, 
-          styles: {
-            display: pageEl.style.display,
-            visibility: pageEl.style.visibility,
-            transform: pageEl.style.transform,
-            position: pageEl.style.position,
-            zIndex: pageEl.style.zIndex,
-            opacity: pageEl.style.opacity
-          }
-        });
-      });
-
-      pageFaces.forEach((face) => {
-        const faceEl = face as HTMLElement;
-        originalStyles.push({ 
-          element: faceEl, 
-          styles: {
-            display: faceEl.style.display,
-            visibility: faceEl.style.visibility,
-            opacity: faceEl.style.opacity,
-            transform: faceEl.style.transform
-          }
-        });
-      });
-
-      for (let i = 0; i < pagesToCapture.length; i++) {
-        const { pageIndex, face, needsActive, needsFlipped } = pagesToCapture[i];
-        if (i > 0) doc.addPage();
-        
-        const pageElement = cardPages[pageIndex] as HTMLElement;
-        
-        // Set up the page to be visible
-        pageElement.className = `card-page page-${pageIndex}${needsActive ? ' active' : ''}${needsFlipped ? ' flipped' : ''}`;
-        pageElement.style.setProperty('display', 'block', 'important');
-        pageElement.style.setProperty('visibility', 'visible', 'important');
-        pageElement.style.setProperty('opacity', '1', 'important');
-        pageElement.style.setProperty('transform', 'none', 'important');
-        pageElement.style.setProperty('position', 'relative', 'important');
-        pageElement.style.setProperty('z-index', '10', 'important');
-
-        const faceSelector = face === 'front' ? '.page-front' : '.page-back';
-        const faceElement = pageElement.querySelector(faceSelector) as HTMLElement;
-        
-        if (!faceElement) {
-          console.warn(`Could not find ${face} face for page ${pageIndex}`);
-          continue;
-        }
-
-        // Hide all other page faces
-        pageFaces.forEach((f) => {
-          const fEl = f as HTMLElement;
-          if (f === faceElement) {
-            fEl.style.setProperty('display', 'block', 'important');
-            fEl.style.setProperty('visibility', 'visible', 'important');
-            fEl.style.setProperty('opacity', '1', 'important');
-            fEl.style.setProperty('transform', 'rotateY(0deg)', 'important');
-            fEl.style.setProperty('position', 'relative', 'important');
-            fEl.style.setProperty('backface-visibility', 'visible', 'important');
-          } else {
-            fEl.style.setProperty('display', 'none', 'important');
-          }
-        });
-
-        // Hide other card pages
-        cardPages.forEach((p, idx) => {
-          if (idx !== pageIndex) {
-            const pEl = p as HTMLElement;
-            pEl.style.setProperty('display', 'none', 'important');
-          }
-        });
-
-        // Ensure face element is properly positioned
-        faceElement.style.setProperty('position', 'relative', 'important');
-        faceElement.style.setProperty('left', '0', 'important');
-        faceElement.style.setProperty('top', '0', 'important');
-        faceElement.style.setProperty('width', '100%', 'important');
-        faceElement.style.setProperty('height', '100%', 'important');
-
-        // Wait for styles to apply
-        await new Promise(resolve => setTimeout(resolve, 300));
-
-        const canvas = await html2canvas(faceElement, {
-          scale: 2,
-          useCORS: true,
-          logging: true,
-          backgroundColor: '#ffffff',
-          width: faceElement.offsetWidth || 400,
-          height: faceElement.offsetHeight || 600,
-          windowWidth: faceElement.scrollWidth || 400,
-          windowHeight: faceElement.scrollHeight || 600,
-          allowTaint: true
-        });
-        
-        const imgData = canvas.toDataURL('image/png');
-        const imgWidth = doc.internal.pageSize.getWidth();
-        const imgHeight = (canvas.height * imgWidth) / canvas.width;
-        
-        // If image is taller than page, scale it down
-        const pageHeight = doc.internal.pageSize.getHeight();
-        if (imgHeight > pageHeight) {
-          const scaledWidth = (canvas.width * pageHeight) / canvas.height;
-          const scaledHeight = pageHeight;
-          doc.addImage(imgData, 'PNG', (imgWidth - scaledWidth) / 2, 0, scaledWidth, scaledHeight);
-        } else {
-          doc.addImage(imgData, 'PNG', 0, 0, imgWidth, imgHeight);
-        }
-      }
-
-      // Restore original classes and styles
-      originalClasses.forEach(({ element, classes }) => {
-        element.className = classes;
-      });
-
-      originalStyles.forEach(({ element, styles }) => {
-        Object.keys(styles).forEach((key) => {
-          element.style.removeProperty(key);
-        });
-      });
-      
-      doc.save('Birthday-Card-Leo-Romain.pdf');
-    } catch (error) {
-      console.error('Error generating PDF:', error);
-      alert('Error generating PDF. Please try again.');
-    } finally {
-      if (button) {
-        button.disabled = false;
-        button.textContent = originalText;
-      }
-    }
+  const downloadCard = () => {
+    // Create a temporary anchor element to trigger download
+    const link = document.createElement('a');
+    link.href = '/birthday-card-full.png';
+    link.download = 'Birthday-Card-Leo-Romain.png';
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
   };
 
 
@@ -386,7 +194,7 @@ export default function BirthdayCard() {
   return (
     <div className="card-app-container">
       <div className="controls">
-        <button className="pdf-button" onClick={generatePDF}>Download PDF</button>
+        <button className="pdf-button" onClick={downloadCard}>Download Card</button>
         <div className="page-indicator">
           {pages[currentPage].name} ({currentPage + 1} of {pages.length})
         </div>
