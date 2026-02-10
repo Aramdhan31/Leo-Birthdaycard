@@ -11,47 +11,33 @@ export default function Envelope({ onOpen }: EnvelopeProps) {
   const [isOpen, setIsOpen] = useState(false);
   const audioRef = useRef<HTMLAudioElement | null>(null);
 
+  useEffect(() => {
+    // Create audio element for envelope opening sound
+    audioRef.current = new Audio('/envelope-open-sound.mp3');
+    audioRef.current.preload = 'auto';
+    audioRef.current.volume = 0.7; // Set volume to 70%
+    
+    return () => {
+      // Cleanup
+      if (audioRef.current) {
+        audioRef.current.pause();
+        audioRef.current = null;
+      }
+    };
+  }, []);
+
   const playOpenSound = () => {
     try {
-      // Create a paper rustling/tearing sound effect using Web Audio API
-      const audioContext = new (window.AudioContext || (window as any).webkitAudioContext)();
-      
-      // Create multiple oscillators for a more realistic paper sound
-      const createNoise = () => {
-        const bufferSize = audioContext.sampleRate * 0.3;
-        const buffer = audioContext.createBuffer(1, bufferSize, audioContext.sampleRate);
-        const output = buffer.getChannelData(0);
-        
-        for (let i = 0; i < bufferSize; i++) {
-          output[i] = Math.random() * 2 - 1;
-        }
-        
-        const whiteNoise = audioContext.createBufferSource();
-        const noiseFilter = audioContext.createBiquadFilter();
-        const gainNode = audioContext.createGain();
-        
-        whiteNoise.buffer = buffer;
-        whiteNoise.loop = false;
-        
-        noiseFilter.type = 'lowpass';
-        noiseFilter.frequency.setValueAtTime(1000, audioContext.currentTime);
-        noiseFilter.frequency.exponentialRampToValueAtTime(200, audioContext.currentTime + 0.3);
-        
-        gainNode.gain.setValueAtTime(0.1, audioContext.currentTime);
-        gainNode.gain.exponentialRampToValueAtTime(0.01, audioContext.currentTime + 0.3);
-        
-        whiteNoise.connect(noiseFilter);
-        noiseFilter.connect(gainNode);
-        gainNode.connect(audioContext.destination);
-        
-        whiteNoise.start(audioContext.currentTime);
-        whiteNoise.stop(audioContext.currentTime + 0.3);
-      };
-      
-      createNoise();
+      if (audioRef.current) {
+        // Reset audio to start
+        audioRef.current.currentTime = 0;
+        // Play the sound
+        audioRef.current.play().catch((error) => {
+          console.log('Could not play audio:', error);
+        });
+      }
     } catch (error) {
-      // Fallback: just play a simple beep if Web Audio API fails
-      console.log('Sound effect played');
+      console.log('Error playing sound:', error);
     }
   };
 
@@ -74,10 +60,7 @@ export default function Envelope({ onOpen }: EnvelopeProps) {
       <div className={`envelope ${isOpening ? 'opening' : ''} ${isOpen ? 'open' : ''}`}>
         {/* Envelope body */}
         <div className="envelope-body">
-          {/* Address area on the right side */}
-          <div className="envelope-address">
-            <div className="master-leo-text">Master Leo-Romain</div>
-          </div>
+          <div className="envelope-to-text">To Leo</div>
         </div>
         
         {/* Triangular flap */}

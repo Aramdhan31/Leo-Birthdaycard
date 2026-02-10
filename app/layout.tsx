@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Dancing_Script, Courier_Prime, Kalam, Caveat, Indie_Flower, Shadows_Into_Light, Permanent_Marker, Gochi_Hand, Nanum_Pen_Script } from "next/font/google";
 import "./globals.css";
 
@@ -59,6 +59,12 @@ const nanumPenScript = Nanum_Pen_Script({
 export const metadata: Metadata = {
   title: "Birthday Card for Leo-Romain",
   description: "A special birthday card",
+};
+
+export const viewport: Viewport = {
+  width: "device-width",
+  initialScale: 1,
+  maximumScale: 5,
 };
 
 export default function RootLayout({
